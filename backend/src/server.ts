@@ -42,7 +42,19 @@ server.on('upgrade', (req, socket, head) => {
     return;
   }
   wss.handleUpgrade(req, socket, head, (ws) => {
-    const bridge = new Bridge(session);
+    const bridge = new Bridge(session, async (completedSession) => {
+      await store.save({
+        id: completedSession.id,
+        title: completedSession.title || '(untitled)',
+        cwd: completedSession.cwd,
+        startedAt: completedSession.startedAt,
+        endedAt: new Date().toISOString(),
+        durationMs: Date.now() - new Date(completedSession.startedAt).getTime(),
+        toolCallCount: completedSession.toolCallCount,
+        usage: completedSession.usage,
+        messages: completedSession.messages,
+      });
+    });
     bridge.attach(ws);
   });
 });
