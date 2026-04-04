@@ -1,5 +1,5 @@
 node_modules/
 dist/
-~/.claude-web/
+# History stored at ~/.claude-web/ (outside repo, not tracked)
 .env
 *.js.map
