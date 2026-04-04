@@ -1,0 +1,104 @@
+/* Nav */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--bg-surface);
+  border-bottom: 3px solid var(--border-strong);
+  padding: 0 20px;
+  height: 48px;
+}
+.nav-brand {
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  font-size: 1rem;
+  margin-right: 24px;
+  color: var(--text);
+}
+.nav-link {
+  padding: 0 16px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -3px;
+}
+.nav-link:hover { color: var(--text); }
+.nav-link.active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+.nav-badge {
+  margin-left: 6px;
+  background: var(--accent-green);
+  color: #000;
+  font-size: 0.7em;
+  font-weight: 900;
+  padding: 1px 5px;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* Stats bar */
+.stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 20px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.stats-bar-item { display: flex; align-items: center; gap: 6px; }
+.stats-bar-label { font-weight: 700; letter-spacing: 0.08em; color: var(--text-dim); }
+.stats-bar-value { color: var(--text); }
+.stats-bar-divider { color: var(--border-strong); }
+.stats-bar-refresh {
+  margin-left: auto;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 2px 8px;
+  font-size: 0.7rem;
+}
+.stats-bar-refresh:hover { border-color: var(--border-strong); color: var(--text); }
+
+/* Buttons */
+.btn {
+  background: #fff;
+  color: #000;
+  border: none;
+  padding: 8px 16px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  font-size: 0.85rem;
+}
+.btn:hover { background: #e2e8f0; }
+.btn-danger {
+  background: none;
+  color: var(--accent-red);
+  border: 1px solid var(--accent-red);
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
+.btn-ghost {
+  background: none;
+  color: var(--accent-blue);
+  border: 1px solid var(--accent-blue);
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
+
+/* Status badge */
+.badge { font-weight: 900; font-size: 0.75rem; letter-spacing: 0.08em; }
+.badge-running { color: var(--accent-green); }
+.badge-idle    { color: var(--text-muted); }
+.badge-done    { color: var(--text-dim); }
+
+/* Layout */
+.page { padding: 24px; max-width: 900px; }
+.page-title { font-weight: 900; font-size: 1.2rem; letter-spacing: 0.1em; margin-bottom: 20px; }
