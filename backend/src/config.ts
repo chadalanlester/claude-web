@@ -2,7 +2,7 @@ import { execSync } from 'child_process';
 import { homedir } from 'os';
 import path from 'path';
 
-function resolveClaudePath(): string {
+export function getClaudePath(): string {
   const envPath = process.env.CLAUDE_PATH;
   if (envPath) return envPath;
   try {
@@ -19,5 +19,4 @@ export const config = {
   historyDir: process.env.CLAUDE_WEB_HISTORY_DIR
     ? path.resolve(process.env.CLAUDE_WEB_HISTORY_DIR)
     : path.join(homedir(), '.claude-web', 'history'),
-  claudePath: resolveClaudePath(),
 } as const;

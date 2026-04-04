@@ -17,12 +17,11 @@ export interface ToolCall {
   ts: string;
 }
 
-export interface Message {
-  role: 'user' | 'assistant' | 'tool_call' | 'tool_result';
-  text: string;
-  toolCall?: ToolCall;
-  ts: string;
-}
+export type Message =
+  | { role: 'user'; text: string; ts: string }
+  | { role: 'assistant'; text: string; ts: string }
+  | { role: 'tool_call'; text: string; toolCall: ToolCall; ts: string }
+  | { role: 'tool_result'; text: string; ts: string };
 
 export interface Session {
   id: string;
@@ -49,5 +48,6 @@ export type WsOutbound =
   | { type: 'error'; message: string };
 
 // WS message shapes sent from browser → backend
+// Expand with reconnect, interrupt, ping as client features are added
 export type WsInbound =
   | { type: 'prompt'; text: string };
