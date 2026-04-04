@@ -14,6 +14,7 @@ export function useSession(sessionId: string) {
   const wsRef = useRef<WebSocket | null>(null);
   const retryRef = useRef(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isDoneRef = useRef(false);
 
   const connect = useCallback(() => {
     const ws = new WebSocket(`ws://localhost:3001/ws/${sessionId}`);
@@ -35,12 +36,13 @@ export function useSession(sessionId: string) {
       } else if (type === 'tool_result') {
         setLines((prev) => [...prev, { kind: 'tool_result', id: msg.id as string, text: msg.text as string, ts: msg.ts as string }]);
       } else if (type === 'done') {
+        isDoneRef.current = true;
         setConnState('done');
       }
     };
 
     ws.onclose = () => {
-      if (connState === 'done') return;
+      if (isDoneRef.current) return;
       const delay = Math.min(1000 * 2 ** retryRef.current, 30000);
       retryRef.current++;
       setConnState('reconnecting');
@@ -49,7 +51,7 @@ export function useSession(sessionId: string) {
     };
 
     ws.onerror = () => ws.close();
-  }, [sessionId, connState]);
+  }, [sessionId]);
 
   useEffect(() => {
     connect();

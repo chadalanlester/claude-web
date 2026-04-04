@@ -83,7 +83,7 @@ function ToolCallBlock({ tool, input }: { tool: string; input: Record<string, un
       <span style={{ color, fontWeight: 700 }}>▶ {tool}</span>
       {!expanded && preview != null && (
         <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
-          {String(preview).slice(0, 80)}
+          {String(preview).slice(0, 80) || '(empty)'}
         </span>
       )}
       {expanded && (
