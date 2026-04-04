@@ -69,13 +69,17 @@ export class Bridge {
     const ts = new Date().toISOString();
 
     if (type === 'assistant') {
-      const message = parsed.message as { content?: Array<{ type: string; text?: string }> };
+      type ContentBlock =
+        | { type: 'text'; text: string }
+        | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
+        | { type: string };
+      const message = parsed.message as { content?: Array<ContentBlock> };
       for (const block of message?.content ?? []) {
-        if (block.type === 'text' && block.text) {
+        if (block.type === 'text' && 'text' in block) {
           this.session.messages.push({ role: 'assistant', text: block.text, ts });
           this.send({ type: 'output', text: block.text, ts });
         } else if (block.type === 'tool_use') {
-          const tb = block as { id: string; name: string; input: Record<string, unknown> };
+          const tb = block as { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> };
           this.session.toolCallCount++;
           this.session.messages.push({
             role: 'tool_call',
