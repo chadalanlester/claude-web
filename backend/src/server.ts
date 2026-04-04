@@ -1,4 +1,7 @@
 import http from 'http';
+import { existsSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
 import express from 'express';
 import cors from 'cors';
 import { WebSocketServer } from 'ws';
@@ -10,8 +13,15 @@ import { sessionsRouter } from './routes/sessions.js';
 import { historyRouter } from './routes/history.js';
 import { statsRouter } from './routes/stats.js';
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const frontendDist = join(__dirname, '../../frontend/dist');
+const isProd = existsSync(frontendDist);
+
 const app = express();
-app.use(cors({ origin: 'http://localhost:5173' }));
+// In dev the Vite proxy forwards requests, so CORS is only needed for direct access
+if (!isProd) {
+  app.use(cors({ origin: 'http://localhost:5173' }));
+}
 app.use(express.json());
 
 const store = new HistoryStore(config.historyDir);
@@ -20,6 +30,12 @@ const manager = new SessionManager(config.historyDir);
 app.use('/api/sessions', sessionsRouter(manager));
 app.use('/api/history', historyRouter(store));
 app.use('/api/stats', statsRouter(manager));
+
+// Serve built frontend in production (single-process mode)
+if (isProd) {
+  app.use(express.static(frontendDist));
+  app.get('*', (_req, res) => res.sendFile(join(frontendDist, 'index.html')));
+}
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err.stack);

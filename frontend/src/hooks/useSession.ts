@@ -17,7 +17,8 @@ export function useSession(sessionId: string) {
   const isDoneRef = useRef(false);
 
   const connect = useCallback(() => {
-    const ws = new WebSocket(`ws://localhost:3001/ws/${sessionId}`);
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${wsProto}//${window.location.host}/ws/${sessionId}`);
     wsRef.current = ws;
 
     ws.onopen = () => {
