@@ -33,18 +33,16 @@ export class Bridge {
       this.send({ type: 'done' });
     });
 
-    if (typeof ws.on === 'function') {
-      ws.on('message', (data) => {
-        try {
-          const msg = JSON.parse(data.toString()) as WsInbound;
-          if (msg.type === 'prompt') {
-            this.sendPrompt(msg.text);
-          }
-        } catch {
-          // ignore malformed messages
+    ws.on('message', (data) => {
+      try {
+        const msg = JSON.parse(data.toString()) as WsInbound;
+        if (msg.type === 'prompt') {
+          this.sendPrompt(msg.text);
         }
-      });
-    }
+      } catch {
+        // ignore malformed messages
+      }
+    });
   }
 
   sendPrompt(text: string): void {

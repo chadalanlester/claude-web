@@ -32,7 +32,7 @@ function makeSession(overrides: Partial<Session> = {}): Session {
 }
 
 function makeWs(): WebSocket {
-  return { send: vi.fn(), readyState: 1 } as unknown as WebSocket;
+  return { send: vi.fn(), readyState: 1, on: vi.fn() } as unknown as WebSocket;
 }
 
 describe('Bridge', () => {
