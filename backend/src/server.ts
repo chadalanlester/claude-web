@@ -55,6 +55,7 @@ server.on('upgrade', (req, socket, head) => {
         messages: completedSession.messages,
       });
     });
+    manager.registerBridge(sessionId, bridge);
     bridge.attach(ws);
   });
 });

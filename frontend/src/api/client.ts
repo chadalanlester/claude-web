@@ -2,7 +2,6 @@ const BASE = '/api';
 
 export interface SessionSummary {
   id: string;
-  pid: number;
   cwd: string;
   status: 'running' | 'idle' | 'done';
   startedAt: string;

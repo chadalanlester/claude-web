@@ -1,56 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { ChildProcess } from 'child_process';
-import { EventEmitter } from 'events';
-
-// Mock child_process before importing manager
-vi.mock('child_process', () => ({
-  spawn: vi.fn(),
-}));
-
-vi.mock('../../src/config.js', () => ({
-  getClaudePath: vi.fn().mockReturnValue('/usr/local/bin/claude'),
-}));
-
-const { spawn } = await import('child_process');
-const { SessionManager } = await import('../../src/sessions/manager.js');
-
-function makeMockProcess(): ChildProcess {
-  const proc = new EventEmitter() as unknown as ChildProcess;
-  const stdin = new EventEmitter() as unknown as NodeJS.WritableStream;
-  (stdin as unknown as Record<string, unknown>).write = vi.fn();
-  (stdin as unknown as Record<string, unknown>).end = vi.fn();
-  const stdout = new EventEmitter();
-  const stderr = new EventEmitter();
-  (proc as unknown as Record<string, unknown>).stdin = stdin;
-  (proc as unknown as Record<string, unknown>).stdout = stdout;
-  (proc as unknown as Record<string, unknown>).stderr = stderr;
-  (proc as unknown as Record<string, unknown>).pid = 12345;
-  (proc as unknown as Record<string, unknown>).kill = vi.fn();
-  return proc;
-}
+import { SessionManager } from '../../src/sessions/manager.js';
 
 describe('SessionManager', () => {
   let manager: SessionManager;
 
   beforeEach(() => {
     manager = new SessionManager('/tmp/test-history');
-    vi.mocked(spawn).mockReturnValue(makeMockProcess());
   });
 
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it('creates a session and returns it', () => {
+  it('creates a session in idle state without spawning a process', () => {
     const session = manager.create('/some/cwd');
     expect(session.cwd).toBe('/some/cwd');
-    expect(session.status).toBe('running');
+    expect(session.status).toBe('idle');
+    expect(session.process).toBeNull();
+    expect(session.claudeSessionId).toBeNull();
     expect(session.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(spawn).toHaveBeenCalledWith(
-      '/usr/local/bin/claude',
-      ['--output-format', 'stream-json', '--verbose'],
-      expect.objectContaining({ cwd: '/some/cwd' })
-    );
   });
 
   it('lists created sessions', () => {
@@ -68,15 +36,18 @@ describe('SessionManager', () => {
     expect(manager.get('unknown')).toBeUndefined();
   });
 
-  it('kill sends SIGTERM then removes from list after exit', async () => {
-    const mockProc = makeMockProcess();
-    vi.mocked(spawn).mockReturnValue(mockProc);
+  it('kill removes an idle session immediately', async () => {
     const session = manager.create('/cwd');
-    const killPromise = manager.kill(session.id);
-    // simulate process exit
-    (mockProc as EventEmitter).emit('exit', 0, null);
-    await killPromise;
-    expect(mockProc.kill).toHaveBeenCalledWith('SIGTERM');
+    await manager.kill(session.id);
+    expect(manager.get(session.id)).toBeUndefined();
+  });
+
+  it('kill calls bridge.destroy() when a bridge is registered', async () => {
+    const session = manager.create('/cwd');
+    const bridge = { destroy: vi.fn().mockResolvedValue(undefined) };
+    manager.registerBridge(session.id, bridge as unknown as import('../../src/sessions/bridge.js').Bridge);
+    await manager.kill(session.id);
+    expect(bridge.destroy).toHaveBeenCalledOnce();
     expect(manager.get(session.id)).toBeUndefined();
   });
 });

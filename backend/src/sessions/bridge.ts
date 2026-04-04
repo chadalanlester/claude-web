@@ -1,37 +1,17 @@
+import { spawn } from 'child_process';
+import type { ChildProcess } from 'child_process';
 import type { WebSocket } from 'ws';
+import { getClaudePath } from '../config.js';
 import type { Session, WsInbound, WsOutbound } from './types.js';
 
 export class Bridge {
   constructor(
     private readonly session: Session,
-    private readonly onExit?: (session: Session) => Promise<void>
+    private readonly onDestroy?: (session: Session) => Promise<void>
   ) {}
 
   attach(ws: WebSocket): void {
     this.session.client = ws;
-
-    // pipe stdout lines to the client
-    let buffer = '';
-    this.session.process.stdout!.on('data', (chunk: Buffer) => {
-      buffer += chunk.toString();
-      const lines = buffer.split('\n');
-      buffer = lines.pop() ?? '';
-      for (const line of lines) {
-        if (line.trim()) this.handleLine(line);
-      }
-    });
-
-    this.session.process.stderr!.on('data', (chunk: Buffer) => {
-      this.send({ type: 'error', message: chunk.toString() });
-    });
-
-    this.session.process.once('exit', async () => {
-      this.session.status = 'done';
-      this.session.process.stdout!.removeAllListeners();
-      this.session.process.stderr!.removeAllListeners();
-      this.send({ type: 'done' });                         // send first
-      if (this.onExit) await this.onExit(this.session);   // then persist
-    });
 
     ws.on('message', (data) => {
       try {
@@ -46,15 +26,78 @@ export class Bridge {
   }
 
   sendPrompt(text: string): void {
+    if (this.session.status === 'running') return; // busy — ignore
+
     if (!this.session.title) {
       this.session.title = text.slice(0, 60);
     }
-    this.session.messages.push({
-      role: 'user',
-      text,
-      ts: new Date().toISOString(),
+    const ts = new Date().toISOString();
+    this.session.messages.push({ role: 'user', text, ts });
+    this.session.status = 'running';
+    this.send({ type: 'status', status: 'running' });
+
+    // Spawn a short-lived claude process for this single prompt.
+    // --print makes claude non-interactive (no TTY required).
+    // --resume links it to the previous conversation turn via claude's own session ID.
+    const args = ['--output-format', 'stream-json', '--verbose', '--print', text];
+    if (this.session.claudeSessionId) {
+      args.push('--resume', this.session.claudeSessionId);
+    }
+
+    const proc = spawn(getClaudePath(), args, {
+      cwd: this.session.cwd,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env },
     });
-    this.session.process.stdin!.write(text + '\n');
+    this.session.process = proc;
+    this.attachProcess(proc);
+  }
+
+  private attachProcess(proc: ChildProcess): void {
+    let buffer = '';
+
+    proc.stdout!.on('data', (chunk: Buffer) => {
+      buffer += chunk.toString();
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (line.trim()) this.handleLine(line);
+      }
+    });
+
+    proc.stderr!.on('data', (chunk: Buffer) => {
+      this.send({ type: 'error', message: chunk.toString() });
+    });
+
+    proc.once('exit', () => {
+      this.session.process = null;
+      if (this.session.status === 'running') {
+        this.session.status = 'idle';
+        this.send({ type: 'status', status: 'idle' });
+      }
+    });
+  }
+
+  /** Called by SessionManager.kill() — terminates any running subprocess,
+   *  signals the client that the session is over, then persists history. */
+  async destroy(): Promise<void> {
+    if (this.session.process) {
+      await new Promise<void>((resolve) => {
+        const timeout = setTimeout(() => {
+          this.session.process?.kill('SIGKILL');
+          resolve();
+        }, 2000);
+        this.session.process!.once('exit', () => {
+          clearTimeout(timeout);
+          resolve();
+        });
+        this.session.process!.kill('SIGTERM');
+      });
+      this.session.process = null;
+    }
+    this.session.status = 'done';
+    this.send({ type: 'done' });
+    if (this.onDestroy) await this.onDestroy(this.session);
   }
 
   handleLine(line: string): void {
@@ -95,6 +138,10 @@ export class Bridge {
       this.session.messages.push({ role: 'tool_result', text: content, ts });
       this.send({ type: 'tool_result', id: parsed.tool_use_id as string, text: content, ts });
     } else if (type === 'result') {
+      // Capture claude's session ID so subsequent prompts resume the conversation.
+      if (parsed.session_id) {
+        this.session.claudeSessionId = parsed.session_id as string;
+      }
       const usage = parsed.usage as Record<string, number> | undefined;
       if (usage) {
         this.session.usage = {
@@ -105,8 +152,6 @@ export class Bridge {
         };
         this.send({ type: 'usage', usage: this.session.usage });
       }
-      this.session.status = 'idle';
-      this.send({ type: 'status', status: 'idle' });
     }
   }
 

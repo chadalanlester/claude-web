@@ -25,7 +25,7 @@ export type Message =
 
 export interface Session {
   id: string;
-  pid: number;
+  claudeSessionId: string | null;
   cwd: string;
   status: SessionStatus;
   startedAt: string;
@@ -33,7 +33,7 @@ export interface Session {
   toolCallCount: number;
   usage: TokenUsage;
   messages: Message[];
-  process: ChildProcess;
+  process: ChildProcess | null;
   client: WebSocket | null;
 }
 

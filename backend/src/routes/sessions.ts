@@ -16,7 +16,6 @@ export function sessionsRouter(manager: SessionManager): Router {
     const session = manager.create(result.data.cwd);
     res.status(201).json({
       id: session.id,
-      pid: session.pid,
       cwd: session.cwd,
       status: session.status,
       startedAt: session.startedAt,
@@ -29,7 +28,6 @@ export function sessionsRouter(manager: SessionManager): Router {
     res.json(
       manager.list().map((s) => ({
         id: s.id,
-        pid: s.pid,
         cwd: s.cwd,
         status: s.status,
         startedAt: s.startedAt,
