@@ -29,8 +29,8 @@ export class Bridge {
       this.session.status = 'done';
       this.session.process.stdout!.removeAllListeners();
       this.session.process.stderr!.removeAllListeners();
-      if (this.onExit) await this.onExit(this.session);
-      this.send({ type: 'done' });
+      this.send({ type: 'done' });                         // send first
+      if (this.onExit) await this.onExit(this.session);   // then persist
     });
 
     ws.on('message', (data) => {
