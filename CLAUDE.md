@@ -50,6 +50,9 @@ Monorepo: `backend/` (Express + TypeScript, Node ESM) + `frontend/` (React + Vit
 
 Environment variables (all optional):
 - `CLAUDE_WEB_PORT` — default `3001`
+- `CLAUDE_WEB_HOST` — default `127.0.0.1` (loopback only). Set to `0.0.0.0` to
+  expose the backend on the LAN — note this server is unauthenticated and spawns
+  `claude` subprocesses, and binding all interfaces triggers the macOS firewall prompt.
 - `CLAUDE_WEB_HISTORY_DIR` — default `~/.claude-web/history`
 - `CLAUDE_PATH` — auto-detected via `which claude`
 

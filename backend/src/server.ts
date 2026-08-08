@@ -85,8 +85,10 @@ async function shutdown(): Promise<void> {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-server.listen(config.port, () => {
-  console.log(`claude-web backend running on http://localhost:${config.port}`);
+server.listen(config.port, config.host, () => {
+  console.log(
+    `claude-web backend running on http://${config.host}:${config.port}`
+  );
   console.log(`History dir: ${config.historyDir}`);
 });
 

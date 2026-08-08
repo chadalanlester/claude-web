@@ -16,6 +16,10 @@ export function getClaudePath(): string {
 
 export const config = {
   port: parseInt(process.env.CLAUDE_WEB_PORT ?? '3001', 10),
+  // Loopback by default: binding 0.0.0.0 exposes an unauthenticated server that
+  // spawns `claude` subprocesses to the whole LAN, and trips the macOS firewall
+  // prompt on every new node binary. Set CLAUDE_WEB_HOST=0.0.0.0 to opt in.
+  host: process.env.CLAUDE_WEB_HOST ?? '127.0.0.1',
   historyDir: process.env.CLAUDE_WEB_HISTORY_DIR
     ? path.resolve(process.env.CLAUDE_WEB_HISTORY_DIR)
     : path.join(homedir(), '.claude-web', 'history'),
