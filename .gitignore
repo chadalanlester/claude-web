@@ -3,3 +3,4 @@ dist/
 # History stored at ~/.claude-web/ (outside repo, not tracked)
 .env
 *.js.map
+*.bak
