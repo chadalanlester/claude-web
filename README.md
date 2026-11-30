@@ -2,7 +2,7 @@
 
 A brutalist dark-mode web UI for [Claude Code](https://claude.ai/code) — run Claude directly from your browser with a terminal-style chat interface, multi-session management, conversation history replay, and live token usage tracking.
 
-![screenshot placeholder](https://github.com/chadalanlester/claude-web/raw/main/docs/screenshot.png)
+![claude-web chat view: one prompt and Claude's streamed answer](docs/screenshot.png)
 
 ---
 
@@ -165,5 +165,22 @@ npm test           # 19 backend tests via Vitest
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CLAUDE_WEB_PORT` | `3001` | Port the backend listens on |
+| `CLAUDE_WEB_HOST` | `127.0.0.1` | Interface the backend binds. Read [Security](#security) before changing it |
 | `CLAUDE_WEB_HISTORY_DIR` | `~/.claude-web/history` | Where session JSON files are stored |
 | `CLAUDE_PATH` | auto-detected via `which claude` | Path to the claude CLI binary |
+
+---
+
+## Security
+
+claude-web has **no login**. Anyone who can reach its port can start a `claude` process that runs as your user. That process has your files, your credentials and your shell, plus whatever permissions your Claude Code settings allow.
+
+- **Loopback only, by default.** The server binds `127.0.0.1` (since [`8646250`](https://github.com/chadalanlester/claude-web/commit/8646250)). Before that change it listened on every interface. That exposed an unauthenticated server to the whole LAN, and macOS raised a firewall prompt for every new `node` binary.
+- **Remote access is opt-in.** `CLAUDE_WEB_HOST=0.0.0.0` binds every interface. Do that only behind something that authenticates, such as a reverse proxy with auth or a private network, and never on an untrusted network.
+- **History is plain JSON.** Sessions, including prompts and tool output, are written unencrypted to `CLAUDE_WEB_HISTORY_DIR`. Treat that folder like shell history.
+
+---
+
+## License
+
+[MIT](LICENSE)
